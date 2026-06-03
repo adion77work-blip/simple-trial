@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birthday Heart Tree</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:#000;
+}
+
+canvas{
+    display:block;
+}
+
+#message{
+    position:absolute;
+    bottom:70px;
+    width:100%;
+    text-align:center;
+    color:white;
+    font-size:48px;
+    font-family:cursive;
+    text-shadow:
+    0 0 10px #fff,
+    0 0 20px hotpink,
+    0 0 40px hotpink;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+<div id="message"></div>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+const centerX = canvas.width/2;
+const centerY = canvas.height/2 + 80;
+
+/* CAMERA */
+
+let zoom = 0.35;
+
+/* SEED */
+
+let seedY = canvas.height;
+let phase = 0;
+
+/* TREE */
+
+let trunkHeight = 0;
+
+/* BRANCHES */
+
+class Branch{
+
+    constructor(x,y,angle,maxLength){
+
+        this.x=x;
+        this.y=y;
+
+        this.angle=angle;
+
+        this.length=0;
+        this.maxLength=maxLength;
+    }
+
+    update(){
+
+        if(this.length < this.maxLength)
+            this.length += 0.7;
+    }
+
+    draw(){
+
+        const ex =
+        this.x + Math.cos(this.angle)*this.length;
+
+        const ey =
+        this.y + Math.sin(this.angle)*this.length;
+
+        ctx.beginPath();
+
+        ctx.strokeStyle="#ffc0cb";
+        ctx.lineWidth=4;
+
+        ctx.shadowBlur=15;
+        ctx.shadowColor="#ff69b4";
+
+        ctx.moveTo(this.x,this.y);
+        ctx.lineTo(ex,ey);
+
+        ctx.stroke();
+    }
+}
+
+const branches = [
+
+new Branch(centerX,centerY-250,-0.8,130),
+new Branch(centerX,centerY-250,0.8,130),
+
+new Branch(centerX,centerY-210,-1.3,100),
+new Branch(centerX,centerY-210,1.3,100),
+
+new Branch(centerX,centerY-170,-0.5,90),
+new Branch(centerX,centerY-170,0.5,90)
+];
+
+/* HEART CANOPY */
+
+const canopy=[];
+
+for(let t=0;t<Math.PI*2;t+=0.02){
+
+    let x=16*Math.pow(Math.sin(t),3);
+
+    let y=
+    -(13*Math.cos(t)
+    -5*Math.cos(2*t)
+    -2*Math.cos(3*t)
+    -Math.cos(4*t));
+
+    canopy.push({
+        x:centerX+x*18,
+        y:centerY-320+y*18
+    });
+}
+
+let visibleLeaves=0;
+
+/* FLOATING HEARTS */
+
+class FloatingHeart{
+
+    constructor(){
+
+        this.x=Math.random()*canvas.width;
+        this.y=canvas.height+100;
+
+        this.speed=Math.random()*2+1;
+        this.size=Math.random()*25+15;
+    }
+
+    update(){
+
+        this.y-=this.speed;
+
+        if(this.y<-50){
+
+            this.y=canvas.height+100;
+            this.x=Math.random()*canvas.width;
+        }
+    }
+
+    draw(){
+
+        ctx.font=this.size+"px Arial";
+
+        ctx.fillStyle="hotpink";
+
+        ctx.fillText(
+        "❤",
+        this.x,
+        this.y
+        );
+    }
+}
+
+const hearts=[];
+
+for(let i=0;i<40;i++)
+hearts.push(new FloatingHeart());
+
+/* SPARKLES */
+
+class Sparkle{
+
+    constructor(){
+        this.reset();
+    }
+
+    reset(){
+
+        this.x=Math.random()*canvas.width;
+        this.y=-20;
+
+        this.speed=Math.random()*4+1;
+        this.size=Math.random()*2+1;
+    }
+
+    update(){
+
+        this.y+=this.speed;
+
+        if(this.y>canvas.height)
+            this.reset();
+    }
+
+    draw(){
+
+        ctx.beginPath();
+
+        ctx.fillStyle="white";
+
+        ctx.shadowBlur=20;
+        ctx.shadowColor="white";
+
+        ctx.arc(
+        this.x,
+        this.y,
+        this.size,
+        0,
+        Math.PI*2
+        );
+
+        ctx.fill();
+    }
+}
+
+const sparkles=[];
+
+for(let i=0;i<150;i++)
+sparkles.push(new Sparkle());
+
+/* BALLOONS */
+
+class Balloon{
+
+    constructor(){
+
+        this.x=Math.random()*canvas.width;
+        this.y=canvas.height+300;
+
+        this.color=
+        `hsl(${Math.random()*360},100%,60%)`;
+    }
+
+    update(){
+
+        this.y-=1.3;
+    }
+
+    draw(){
+
+        ctx.beginPath();
+
+        ctx.fillStyle=this.color;
+
+        ctx.arc(
+        this.x,
+        this.y,
+        25,
+        0,
+        Math.PI*2
+        );
+
+        ctx.fill();
+
+        ctx.beginPath();
+
+        ctx.moveTo(this.x,this.y+25);
+
+        ctx.lineTo(
+        this.x,
+        this.y+80
+        );
+
+        ctx.strokeStyle="white";
+
+        ctx.stroke();
+    }
+}
+
+const balloons=[];
+
+/* FIREWORKS */
+
+class Firework{
+
+    constructor(x,y){
+
+        this.particles=[];
+
+        for(let i=0;i<120;i++){
+
+            this.particles.push({
+
+                x:x,
+                y:y,
+
+                vx:(Math.random()-0.5)*10,
+                vy:(Math.random()-0.5)*10,
+
+                life:100
+            });
+        }
+    }
+
+    update(){
+
+        this.particles.forEach(p=>{
+
+            p.x+=p.vx;
+            p.y+=p.vy;
+
+            p.life--;
+        });
+    }
+
+    draw(){
+
+        this.particles.forEach(p=>{
+
+            if(p.life<=0) return;
+
+            ctx.globalAlpha=p.life/100;
+
+            ctx.beginPath();
+
+            ctx.arc(
+            p.x,
+            p.y,
+            3,
+            0,
+            Math.PI*2
+            );
+
+            ctx.fillStyle=
+            `hsl(${p.life*4},100%,60%)`;
+
+            ctx.fill();
+        });
+
+        ctx.globalAlpha=1;
+    }
+}
+
+const fireworks=[];
+
+/* MESSAGE */
+
+const text =
+"🎂 Happy Birthday ❤️";
+
+let current="";
+let index=0;
+
+function typeWriter(){
+
+    if(index<text.length){
+
+        current += text[index];
+
+        document
+        .getElementById("message")
+        .innerHTML=current;
+
+        index++;
+
+        setTimeout(typeWriter,100);
+    }
+}
+
+let typed=false;
+
+/* DRAW */
+
+function drawTree(){
+
+    ctx.fillStyle="#ffb6c1";
+
+    ctx.shadowBlur=20;
+    ctx.shadowColor="#ff69b4";
+
+    ctx.fillRect(
+    centerX-18,
+    centerY-trunkHeight,
+    36,
+    trunkHeight
+    );
+}
+
+function drawLeaves(){
+
+    for(let i=0;i<visibleLeaves;i++){
+
+        let p=canopy[i];
+
+        ctx.save();
+
+        ctx.translate(p.x,p.y);
+
+        ctx.fillStyle=
+        `hsl(${300+Math.sin(i)*60},100%,70%)`;
+
+        ctx.shadowBlur=25;
+        ctx.shadowColor="hotpink";
+
+        ctx.beginPath();
+
+        ctx.moveTo(0,0);
+
+        ctx.bezierCurveTo(
+        -8,-8,
+        -16,4,
+        0,18
+        );
+
+        ctx.bezierCurveTo(
+        16,4,
+        8,-8,
+        0,0
+        );
+
+        ctx.fill();
+
+        ctx.restore();
+    }
+}
+
+/* MAIN LOOP */
+
+function animate(){
+
+    requestAnimationFrame(animate);
+
+    ctx.setTransform(
+    zoom,0,0,zoom,
+    canvas.width/2*(1-zoom),
+    canvas.height/2*(1-zoom)
+    );
+
+    if(zoom<1)
+        zoom+=0.0015;
+
+    ctx.clearRect(
+    -1000,-1000,
+    canvas.width*2,
+    canvas.height*2
+    );
+
+    sparkles.forEach(s=>{
+        s.update();
+        s.draw();
+    });
+
+    /* PHASE 1 */
+
+    if(phase===0){
+
+        seedY-=2;
+
+        ctx.beginPath();
+
+        ctx.fillStyle="gold";
+
+        ctx.arc(
+        centerX,
+        seedY,
+        8,
+        0,
+        Math.PI*2
+        );
+
+        ctx.fill();
+
+        if(seedY<centerY+40)
+            phase=1;
+    }
+
+    /* PHASE 2 */
+
+    if(phase>=1){
+
+        if(trunkHeight<280)
+            trunkHeight+=1.3;
+
+        drawTree();
+
+        if(trunkHeight>=280)
+            phase=2;
+    }
+
+    /* PHASE 3 */
+
+    if(phase>=2){
+
+        branches.forEach(b=>{
+            b.update();
+            b.draw();
+        });
+
+        if(visibleLeaves<canopy.length){
+
+            visibleLeaves+=2;
+        }
+        else{
+
+            phase=3;
+        }
+
+        drawLeaves();
+    }
+
+    if(phase>=3){
+
+        hearts.forEach(h=>{
+            h.update();
+            h.draw();
+        });
+
+        if(balloons.length<15){
+
+            balloons.push(
+            new Balloon()
+            );
+        }
+
+        balloons.forEach(b=>{
+            b.update();
+            b.draw();
+        });
+
+        if(!typed){
+
+            typed=true;
+
+            typeWriter();
+
+            setInterval(()=>{
+
+                fireworks.push(
+
+                new Firework(
+                Math.random()*canvas.width,
+                Math.random()*300+50
+                )
+
+                );
+
+            },1200);
+        }
+
+        fireworks.forEach(f=>{
+            f.update();
+            f.draw();
+        });
+    }
+}
+
+animate();
+
+window.addEventListener("resize",()=>{
+
+    canvas.width=innerWidth;
+    canvas.height=innerHeight;
+});
+
+</script>
+</body>
+</html>
